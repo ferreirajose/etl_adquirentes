@@ -1,17 +1,21 @@
 # Configurações centralizadas do pipeline ETL Adquirentes
 
 # Caminhos base
-# PATHS = {
-#     'input': "/content/drive/MyDrive/GRAN/Revenue Assurance/Dash/Backend Adq/",
-#     'temp': "/content/drive/MyDrive/GRAN/Revenue Assurance/Dash/Temp Adq/",
-#     'output': "/content/drive/MyDrive/GRAN/Revenue Assurance/Dash/AGREGADO CONSOLIDADO/"
-# }
+# Opção 1: Shared drives (Drives compartilhados)
+BASE_DRIVE = "/content/drive/Shareddrives/Revenue Assurance/Dash/Acompanhento Adquirentes/"
 
-PATHS = {
-    'input': "/content/drive/Shareddrives/Revenue Assurance/Dash/Acompanhento Adquirentes/Backend Adq/",
-    'temp': "/content/drive/Shareddrives/Revenue Assurance/Dash/Acompanhento Adquirentes/Temp Adq/",
-    'output': "/content/drive/Shareddrives/Revenue Assurance/Dash/Acompanhento Adquirentes/AGREGADO CONSOLIDADO/"
+# Opção 2: MyDrive (Drive pessoal)
+# BASE_DRIVE = "/content/drive/MyDrive/GRAN/Revenue Assurance/Dash/"
+
+# Paths específicos (baseados no BASE_DRIVE)
+CUSTOM_PATHS = {
+    'input': BASE_DRIVE + "Backend Adq/",
+    'temp': BASE_DRIVE + "Temp Adq/",
+    'output': BASE_DRIVE + "AGREGADO CONSOLIDADO/"
 }
+
+# Nome usado pelos scripts
+PATHS = CUSTOM_PATHS
 
 # Mês de referência das vendas ("MM/AAAA", ex.: "11/2026").
 # None = automático: usa o mês com mais vendas no arquivo (ex.: rodar em 01/12
