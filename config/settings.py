@@ -13,6 +13,11 @@ PATHS = {
     'output': "/content/drive/Shareddrives/Revenue Assurance/Dash/Acompanhento Adquirentes/AGREGADO CONSOLIDADO/"
 }
 
+# Mês de referência das vendas ("MM/AAAA", ex.: "11/2026").
+# None = automático: usa o mês com mais vendas no arquivo (ex.: rodar em 01/12
+# com o export de novembro mantém novembro). Vendas de outros meses são ignoradas.
+MES_REFERENCIA = None
+
 # Google Sheets
 GOOGLE_SHEETS = {
     'spreadsheet_id': "1PdRMOoitt0HMXnPbU0Jsd3BVU3u8OjWNESWvHIYta4A",

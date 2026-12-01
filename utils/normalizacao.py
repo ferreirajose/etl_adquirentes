@@ -68,6 +68,40 @@ def normalizar_data(df, coluna_origem, coluna_destino, formato='%d/%m/%Y %H:%M')
     return df
 
 
+def filtrar_mes_referencia(df, coluna_data='Data', mes_referencia=None,
+                           coluna_valor=None):
+    """
+    Mantém só as linhas do mês de referência (coluna_data em DD/MM/AAAA).
+
+    mes_referencia: "MM/AAAA"; None = mês com mais linhas no arquivo.
+    Linhas sem data são mantidas (a agregação já avisa sobre elas).
+    Retorna (df_filtrado, mes_usado).
+    """
+    datas = pd.to_datetime(df[coluna_data], format='%d/%m/%Y', errors='coerce')
+    meses = datas.dt.strftime('%m/%Y')
+
+    if mes_referencia is None:
+        if meses.dropna().empty:
+            return df, None
+        mes_referencia = meses.value_counts().idxmax()
+
+    fora = meses.notna() & (meses != mes_referencia)
+    if fora.any():
+        print(f"   ℹ️  Mês de referência: {mes_referencia} — {fora.sum()} linha(s) de "
+              f"outros meses ignorada(s):")
+        resumo = df[fora].groupby(meses[fora])
+        for mes, grupo in resumo:
+            extra = ''
+            if coluna_valor and coluna_valor in grupo.columns:
+                total = pd.to_numeric(grupo[coluna_valor], errors='coerce').sum()
+                extra = f" ({formatar_moeda_br(total)})"
+            print(f"      - {mes}: {len(grupo)} linha(s){extra}")
+    else:
+        print(f"   ℹ️  Mês de referência: {mes_referencia}")
+
+    return df[~fora].copy(), mes_referencia
+
+
 # ============================================================================
 # FORMATAÇÃO PADRÃO BRASILEIRO (pt_BR)
 # ============================================================================

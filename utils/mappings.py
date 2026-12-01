@@ -10,15 +10,20 @@ ESTABELECIMENTOS = {
 }
 
 # Mapeamento de status Pagar.me
-# Apenas 3 status são considerados: Aprovada, Estornada (refunded), Chargeback
-# Outros status (canceled, pending, failed) são mapeados para "Aprovada" para não perder dados
+# Apenas 3 status são considerados: Aprovada, Estornada, Chargeback.
+# O export "pre" vem em inglês (paid/refunded/chargedback) e o "es" em português
+# (Pago/Estornado). Chaves em minúsculas: o status é normalizado com .lower().
 STATUS_PAGARME = {
     "paid": "Aprovada",
-    "canceled": "Aprovada",  # Desconsiderado como status separado
+    "pago": "Aprovada",
     "refunded": "Estornada",
-    "pending": "Aprovada",   # Desconsiderado como status separado
-    "failed": "Aprovada"     # Desconsiderado como status separado
+    "estornado": "Estornada",
+    "chargedback": "Chargeback",
 }
+
+# Cobranças que não viraram venda (canceladas, recusadas, aguardando pagamento):
+# ficam fora do total de vendas.
+STATUS_PAGARME_IGNORADOS = {"canceled", "failed", "pending"}
 
 # Mapeamento de bandeiras (padrão)
 BANDEIRAS = {

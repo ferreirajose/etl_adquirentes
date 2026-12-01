@@ -10,10 +10,14 @@ from zipfile import BadZipFile
 project_root_path = '/content/etl_adquirentes'
 if project_root_path not in sys.path:
     sys.path.insert(0, project_root_path)
-from config.settings import PATHS
+from config.settings import PATHS, MES_REFERENCIA
 from utils.transformacoes import assign_forma_pagamento_pagarme
-from utils.mappings import assign_bandeira_pagarme, STATUS_PAGARME
-from utils.normalizacao import converter_centavos_para_reais
+from utils.mappings import (
+    assign_bandeira_pagarme, STATUS_PAGARME, STATUS_PAGARME_IGNORADOS
+)
+from utils.normalizacao import (
+    converter_centavos_para_reais, filtrar_mes_referencia, formatar_moeda_br
+)
 
 
 def consolidar_vendas_pagarme():
@@ -70,9 +74,34 @@ def consolidar_vendas_pagarme():
     merged_df['Valor líquido da venda'] = 0.0
     merged_df['Valor descontado'] = 0.0
 
-    merged_df['Status'] = (
-        merged_df['Status'].astype(str).str.lower().map(STATUS_PAGARME)
+    # Cobranças canceladas/recusadas/pendentes não são venda: fora do total.
+    status_bruto = merged_df['Status'].astype(str).str.strip().str.lower()
+    ignorar = status_bruto.isin(STATUS_PAGARME_IGNORADOS)
+    if ignorar.any():
+        resumo = (merged_df[ignorar]
+                  .groupby(status_bruto[ignorar])['Valor Capturado (R$)']
+                  .agg(['count', 'sum']))
+        print(f"   ℹ️  {ignorar.sum()} cobrança(s) sem venda ignorada(s):")
+        for status, linha in resumo.iterrows():
+            print(f"      - {status}: {int(linha['count'])} linha(s) "
+                  f"({formatar_moeda_br(linha['sum'])})")
+        merged_df = merged_df[~ignorar].copy()
+        status_bruto = status_bruto[~ignorar]
+
+    # Considera apenas o mês de referência (anteriores/posteriores ignorados).
+    merged_df, _ = filtrar_mes_referencia(
+        merged_df,
+        coluna_data='Data',
+        mes_referencia=MES_REFERENCIA,
+        coluna_valor='Valor Capturado (R$)'
     )
+    status_bruto = status_bruto.loc[merged_df.index]
+
+    merged_df['Status'] = status_bruto.map(STATUS_PAGARME)
+    desconhecidos = status_bruto[merged_df['Status'].isna()]
+    if not desconhecidos.empty:
+        print(f"   ⚠ Status não mapeado(s), tratados como 'Aprovada': "
+              f"{desconhecidos.value_counts().to_dict()}")
     merged_df['Status'] = merged_df['Status'].fillna('Aprovada')
 
     merged_df.rename(columns={
