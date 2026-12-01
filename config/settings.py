@@ -23,8 +23,10 @@ PATHS = CUSTOM_PATHS
 MES_REFERENCIA = None
 
 # Google Sheets
+ID_GOOGLE_SHEETS = "1PdRMOoitt0HMXnPbU0Jsd3BVU3u8OjWNESWvHIYta4A"
+
 GOOGLE_SHEETS = {
-    'spreadsheet_id': "1PdRMOoitt0HMXnPbU0Jsd3BVU3u8OjWNESWvHIYta4A",
+    'spreadsheet_id': ID_GOOGLE_SHEETS,
     'sheet_name': "Adquirentes"
 }
 
