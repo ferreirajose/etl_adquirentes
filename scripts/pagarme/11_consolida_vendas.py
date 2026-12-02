@@ -104,6 +104,20 @@ def consolidar_vendas_pagarme():
               f"{desconhecidos.value_counts().to_dict()}")
     merged_df['Status'] = merged_df['Status'].fillna('Aprovada')
 
+    # Estornos e chargebacks vêm dos arquivos próprios (pela data do estorno/
+    # chargeback). Mantê-los aqui duplicaria o valor no consolidado final.
+    fora_vendas = merged_df['Status'] != 'Aprovada'
+    if fora_vendas.any():
+        resumo = (merged_df[fora_vendas]
+                  .groupby('Status')['Valor Capturado (R$)']
+                  .agg(['count', 'sum']))
+        print(f"   ℹ️  {fora_vendas.sum()} linha(s) ignorada(s) nas vendas "
+              f"(contadas nos arquivos de estorno/chargeback):")
+        for status, linha in resumo.iterrows():
+            print(f"      - {status}: {int(linha['count'])} linha(s) "
+                  f"({formatar_moeda_br(linha['sum'])})")
+        merged_df = merged_df[~fora_vendas].copy()
+
     merged_df.rename(columns={
         'Card_Brand': 'Bandeira',
         'Payment_Method': 'Forma de Pagamento',
