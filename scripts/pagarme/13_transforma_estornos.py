@@ -10,7 +10,9 @@ project_root_path = '/content/etl_adquirentes'
 if project_root_path not in sys.path:
     sys.path.insert(0, project_root_path)
 from config.settings import PATHS, PAGARME_FILES
-from utils.normalizacao import converter_centavos_para_reais, normalizar_data
+from utils.normalizacao import (
+    converter_centavos_para_reais, normalizar_data, formatar_moeda_br
+)
 from utils.leitura_arquivos import detectar_e_ler_arquivo, salvar_arquivo_excel_ou_csv
 
 
@@ -57,6 +59,13 @@ def transformar_estornos_pagarme():
             elif 'Created_Date' in df.columns:
                 coluna_data = 'Created_Date'
                 formato_data = '%d/%m/%Y %H:%M'
+            elif 'Última Atualização' in df.columns:
+                # Export .es: 'Data' é a data da VENDA; a data do estorno
+                # é a última atualização da transação.
+                print(f"   ℹ️  Colunas 'Canceled_Date' e 'Created_Date' não existem no arquivo {nome_base}")
+                print(f"   → Usando coluna 'Última Atualização' (data do estorno) como origem")
+                coluna_data = 'Última Atualização'
+                formato_data = '%d/%m/%Y %H:%M:%S'
             elif 'Data' in df.columns:
                 print(f"   ℹ️  Colunas 'Canceled_Date' e 'Created_Date' não existem no arquivo {nome_base}")
                 print(f"   Colunas disponíveis: {list(df.columns)}")
@@ -121,6 +130,18 @@ def transformar_estornos_pagarme():
                 print(f"   ℹ️  Coluna 'Refunded_Amount' não existe no arquivo {nome_base}")
                 print(f"   → Usando coluna 'Valor (R$)' (já em reais) como origem")
                 df['Refunded_Amount'] = pd.to_numeric(df['Valor (R$)'], errors='coerce')
+
+            # Cobrança cancelada sem pagamento (Pix/boleto expirado, cartão
+            # recusado) não é estorno: não houve dinheiro a devolver.
+            if 'Paid_Date' in df.columns:
+                sem_pagamento = (
+                    df['Paid_Date'].astype('string').str.strip().fillna('') == ''
+                )
+                if sem_pagamento.any():
+                    valor = df.loc[sem_pagamento, 'Refunded_Amount'].sum()
+                    print(f"   ℹ️  {sem_pagamento.sum()} cobrança(s) cancelada(s) sem pagamento "
+                          f"ignorada(s) ({formatar_moeda_br(valor)})")
+                    df = df[~sem_pagamento].copy()
 
             # Salvar sempre como .xlsx
             salvar_arquivo_excel_ou_csv(df, output_path, index=False)

@@ -10,10 +10,10 @@ from zipfile import BadZipFile
 project_root_path = '/content/etl_adquirentes'
 if project_root_path not in sys.path:
     sys.path.insert(0, project_root_path)
-from config.settings import PATHS
+from config.settings import PATHS, MES_REFERENCIA
 from utils.transformacoes import assign_forma_pagamento_pagarme
 from utils.mappings import assign_bandeira_pagarme
-from utils.normalizacao import converter_centavos_para_reais
+from utils.normalizacao import converter_centavos_para_reais, filtrar_mes_referencia
 
 
 def consolidar_estornos_pagarme():
@@ -65,6 +65,14 @@ def consolidar_estornos_pagarme():
             ['Amount_In_Cents']
         )
         merged_df['Valor Estornado'] = merged_df['Amount_In_Cents']
+
+    # Considera apenas os estornos feitos no mês de referência.
+    merged_df, _ = filtrar_mes_referencia(
+        merged_df,
+        coluna_data='Data',
+        mes_referencia=MES_REFERENCIA,
+        coluna_valor='Valor Estornado'
+    )
 
     merged_df['Status'] = 'Estornada'
 
